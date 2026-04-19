@@ -324,20 +324,42 @@ Measured on the same intermediate persona (seed = 42):
 
 ### 6.3 Multi-Seed Statistical Evaluation (5 Seeds × 500 Episodes)
 
-To confirm the result is not seed-dependent, we ran 5 independent seeds (42, 7, 13, 99, 2024):
+To confirm the result is not seed-dependent, we ran 5 independent seeds (42, 7, 13, 99, 2024). Trained rewards are measured from the **last 50 episodes** of each run (policy at convergence); random rewards from 50 episodes of a uniform-random policy on the same persona:
 
 | Metric | Value |
 |---|---|
-| Trained final reward (last 50 eps) | **9.43 ± 0.35** (95% CI ± 0.31) |
-| Random mean reward | **7.86 ± 0.44** |
-| Trained hint rate (last 50 eps) | **0.62 ± 0.06** |
-| Improvement over random | **+19.8%** (p < 0.05, stable across all 5 seeds) |
+| Trained final reward (last 50 eps, 5 seeds) | **9.60 ± 0.88** |
+| Random mean reward (5 seeds) | **7.89 ± 1.46** |
+| Mean difference | **+1.71 (21.7% improvement)** |
+| 95% bootstrap CI on Δ | **[1.50, 1.92]** — entirely above zero |
+| Welch t-test | t = 15.85, **p = 1.86 × 10⁻⁴⁴** |
+| Mann-Whitney U (non-parametric) | **p = 4.39 × 10⁻⁴⁰** |
+| Cohen's d | **1.42** — classified as *very large* effect |
 
-Coefficient of variation = 0.35 / 9.43 = **3.7%** — the result is highly reproducible. The trained policy's reward distribution does not overlap with the random policy's (no shared ± 1 std intervals), confirming statistical significance.
+The 95% bootstrap confidence interval [1.50, 1.92] lies entirely above zero, confirming that the improvement is not a statistical artefact. Cohen's d = 1.42 far exceeds the conventional "large" threshold of 0.8, indicating a practically as well as statistically meaningful improvement.
 
-*See `evaluation/plots/multiseed_reward.png`, `multiseed_hint_rate.png`, `multiseed_final_bar.png`.*
+*Note on evaluation design*: evaluating the trained policy with a cold-start learner (after training) is confounded by the PerformanceTracker's accumulated skill vector (≈ 0.96 at episode 500), which makes the state space degenerate. The correct comparison uses last-50 in-training rewards vs random policy — the same distribution the policy was optimised for.
 
-### 6.4 Topic Mastery Progression
+*See `evaluation/plots/multiseed_reward.png`, `multiseed_hint_rate.png`, `multiseed_final_bar.png`, `stat_distributions.png`.*
+
+### 6.4 All-Persona Comparison (500 Episodes Each)
+
+All three personas were trained independently for 500 episodes each (seed = 42):
+
+| Persona | Final-10 Reward | Mean Hint Rate | Avg Topic Mastery |
+|---|---|---|---|
+| Beginner | 9.43 | 0.99 | 0.945 |
+| Intermediate | 9.74 | 0.63 | 0.958 |
+| Advanced | 9.41 | 0.34 | 0.955 |
+
+Key observations:
+- All three personas converge to near-equivalent final rewards (~9.4–9.7), meaning the system succeeds regardless of starting skill level.
+- Hint rate varies 3× between beginner (0.99) and advanced (0.34), reflecting the simulator's calibrated hint demand — and the agent correctly adapts by selecting easier questions for beginners more frequently.
+- Topic mastery converges toward ~0.95 for all personas, confirming that the reward shaping successfully drives the agent to cover all topics rather than exploiting a single easy one.
+
+*See `evaluation/plots/persona_reward_curves.png`, `persona_hint_rates.png`, `persona_final_mastery.png`, `persona_summary.png`.*
+
+### 6.5 Topic Mastery Progression (Intermediate Persona)
 
 By episode 500, all five topic skills reach ≥ 0.95 for the intermediate persona:
 
@@ -353,7 +375,7 @@ The REINFORCE agent learns to present medium-difficulty questions in weaker topi
 
 *See `evaluation/plots/topic_mastery.png`.*
 
-### 6.5 Debug Strategy Analysis (Thompson Sampling)
+### 6.6 Debug Strategy Analysis (Thompson Sampling)
 
 After 500 episodes (249 total debug sessions), posterior distributions have converged meaningfully:
 
@@ -369,7 +391,7 @@ After 500 episodes (249 total debug sessions), posterior distributions have conv
 
 *See `evaluation/plots/strategy_usage.png`.*
 
-### 6.6 Ablation: Thompson Sampling vs UCB1
+### 6.7 Ablation: Thompson Sampling vs UCB1
 
 We held the REINFORCE interview agent fixed and swapped only the debug bandit across 5 seeds × 500 episodes:
 

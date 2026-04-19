@@ -11,7 +11,9 @@ Responsibilities
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 import traceback
 from copy import deepcopy
 
@@ -37,14 +39,19 @@ class Orchestrator:
     Parameters
     ----------
     random_policy : bool
-        If True, both sub-agents use random action selection (used as baseline).
+        If True, both sub-agents use random action selection.
+    log_dir : str | None
+        Directory for persistent JSONL episode logs. None disables disk logging.
     """
 
-    def __init__(self, random_policy: bool = False) -> None:
+    def __init__(
+        self, random_policy: bool = False, log_dir: str | None = "logs"
+    ) -> None:
         self.interview_agent = InterviewAgent(random_policy=random_policy)
         self.debug_coach = DebugCoachAgent(random_policy=random_policy)
         self.tracker = PerformanceTracker()
         self.random_policy = random_policy
+        self.log_dir = log_dir
 
         # Persistent learner profile (updated at end of each episode)
         self._profile: dict = {
@@ -52,8 +59,15 @@ class Orchestrator:
             "episode_count": 0,
         }
 
-        # Logs for post-hoc inspection
+        # In-memory decision log for post-hoc inspection
         self.decision_log: list[dict] = []
+
+        # Set up disk logging
+        if log_dir:
+            os.makedirs(log_dir, exist_ok=True)
+            tag = "random" if random_policy else "trained"
+            self._episode_log_path = os.path.join(log_dir, f"episodes_{tag}.jsonl")
+            self._decision_log_path = os.path.join(log_dir, f"decisions_{tag}.jsonl")
 
     # ── Episode entry point ────────────────────────────────────────────────────
 
@@ -136,7 +150,7 @@ class Orchestrator:
         self._profile["episode_count"] += 1
         self.tracker.record_episode_reward(episode_reward)
 
-        return {
+        result = {
             "episode": episode_num,
             "reward": episode_reward,
             "questions": questions_asked,
@@ -146,6 +160,13 @@ class Orchestrator:
             "policy_loss": policy_loss,
             "hint_rate": total_hints / max(questions_asked, 1),
         }
+
+        # ── Persist episode summary to disk ───────────────────────────────────
+        if self.log_dir:
+            with open(self._episode_log_path, "a") as f:
+                f.write(json.dumps(result) + "\n")
+
+        return result
 
     # ── Debug sub-session ──────────────────────────────────────────────────────
 
@@ -243,3 +264,13 @@ class Orchestrator:
 
     def load_agents(self, base_path: str) -> None:
         self.interview_agent.load(f"{base_path}_interview.pt")
+
+    def flush_decision_log(self) -> None:
+        """Write the full in-memory decision log to disk (call after training)."""
+        if not self.log_dir or not self.decision_log:
+            return
+        with open(self._decision_log_path, "w") as f:
+            for entry in self.decision_log:
+                f.write(json.dumps(entry) + "\n")
+        logger.info("Flushed %d decisions to %s",
+                    len(self.decision_log), self._decision_log_path)
