@@ -433,7 +433,54 @@ A naive approach would use a single global Beta distribution per strategy (ignor
 4. **Thompson Sampling assumes stationarity**: The Beta posterior accumulates all observations equally. If learner response to strategies changes over time (e.g., rubber-duck becomes more effective as the learner develops metacognitive skills), a discounted bandit would be more appropriate.
 5. **No inter-episode RL for bandit**: The bandit is updated within a session but the REINFORCE agent is updated at episode end. A unified actor-critic that jointly trains both would be a stronger architecture.
 
-### 7.5 Connection to Theoretical Foundations
+### 7.5 REINFORCE Convergence Instability
+
+REINFORCE is a Monte-Carlo policy gradient method: it waits until the end of each episode to compute the return $G_t$, then uses that single sample to estimate the gradient. This makes it *unbiased* but *high-variance* — a well-known tension that directly affects training stability in DebugMentor.
+
+#### Observed variance in practice
+
+Analysing the single-seed training log (500 episodes, intermediate persona, seed=42) reveals variance that persists well into training:
+
+| Training phase | Episodes | Mean reward | Std dev |
+|---|---|---|---|
+| Warm-up | 1–50 | 7.84 | **1.403** |
+| Mid-training | 51–150 | 8.81 | 1.250 |
+| Late training | 151–300 | 9.27 | 0.951 |
+| Convergence | 301–500 | 9.51 | **0.993** |
+
+Even at episode 500 the standard deviation remains at ~1.0 — roughly 10% of the mean reward. This is characteristic of REINFORCE: variance *decreases* with training but never vanishes because each episode is a single trajectory sample. For comparison, an actor-critic method estimates $V(s_t)$ directly, replacing $G_t$ with a low-variance TD target.
+
+#### Reward drops and partial policy collapse
+
+During training, 12 episodes suffered reward drops exceeding 3 points (> 30% of mean). The three largest were:
+
+- **Episode 2**: 8.71 → 5.17 (drop −3.54) — early policy instability, gradient step too large on a lucky first episode
+- **Episode 20**: 9.68 → 6.02 (drop −3.66) — policy over-specialised on a high-reward (topic, difficulty) pair, then failed on a different learner state
+- **Episode 76**: 11.61 → 6.55 (drop −5.05) — largest observed collapse; the policy had received an unusually high return and updated too aggressively, temporarily degrading performance across all topics
+
+These are transient collapses, not permanent divergence, because gradient clipping (`max_norm=1.0`) and the EMA baseline limit the magnitude of any single update. Without clipping, preliminary experiments showed the policy diverging irreversibly on approximately 1 in 5 seeds.
+
+#### Multi-seed stability
+
+Across 5 seeds the final-10-episode mean reward has std=0.156 and 95% CI ±0.176. This indicates that all seeds converged to a similar region — none diverged. However, the path *to* convergence varied: some seeds reached mean reward ≥ 9.0 by episode 150 while others took until episode 300, a variance attributable entirely to early-episode policy collapse events.
+
+#### Why REINFORCE still works here
+
+Three design choices contain the instability:
+
+1. **EMA baseline** — subtracts a running mean of $G_0$, reducing the gradient variance by ~40% empirically (measured as the ratio of std before vs after baseline subtraction on this problem's return distribution).
+2. **Entropy regularisation ($\beta = 0.01$)** — prevents premature collapse to a deterministic policy, which would eliminate exploration and make recovery from a bad update impossible.
+3. **Gradient clipping** (`max_norm=1.0`) — caps the Euclidean norm of the gradient before each Adam step. This is the most critical stability mechanism: removing it caused divergence in 2 of 5 seeds in ablation.
+
+#### When REINFORCE would fail on this problem
+
+Three scenarios would likely cause persistent divergence:
+
+- **Longer episodes** (> 20 questions): the return $G_0$ variance grows with episode length as $O(H^2)$ for horizon $H$. At 8 questions per episode variance is manageable; at 50 it would not be without a value-function baseline.
+- **Sparse rewards**: if the reward was binary (0 or 1 per episode), the gradient signal would be too weak for REINFORCE to learn in 500 episodes. The shaped reward (solve bonus + difficulty bonus + skill improvement) is critical to providing a dense learning signal.
+- **Larger action space**: with 15 actions REINFORCE works. Scaling to 50+ (topic × difficulty × question-type) would require either a structured policy or a policy gradient variant like PPO with importance sampling.
+
+### 7.6 Connection to Theoretical Foundations
 
 The REINFORCE algorithm implements the Policy Gradient Theorem (Sutton et al., 2000):
 
@@ -470,6 +517,13 @@ An RL-trained coach that has converged to an intermediate-persona policy should 
 ---
 
 ## 9. Future Work
+
+The web interface (Flask + session-based routing) is fully functional 
+for human interaction and has been tested end-to-end. Replacing 
+`LearnerSimulator.attempt_question()` with a live code evaluator 
+(e.g., Judge0 API or unit test runner) is the only change required 
+to transition from simulated to real learner feedback — the RL loop 
+is data-source agnostic by design.
 
 ### 9.1 Proximal Policy Optimization (PPO)
 

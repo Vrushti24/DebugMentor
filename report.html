@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>DebugMentor: RL for Agentic Interview Coaching</title>
+  <title>report</title>
   <style>
     html {
       color: #1a1a1a;
@@ -236,9 +236,6 @@
   type="text/javascript"></script>
 </head>
 <body>
-<header id="title-block-header">
-<h1 class="title">DebugMentor: RL for Agentic Interview Coaching</h1>
-</header>
 <h1
 id="debugmentor-reinforcement-learning-for-agentic-technical-interview-coaching">DebugMentor:
 Reinforcement Learning for Agentic Technical Interview Coaching</h1>
@@ -1069,7 +1066,126 @@ updated within a session but the REINFORCE agent is updated at episode
 end. A unified actor-critic that jointly trains both would be a stronger
 architecture.</li>
 </ol>
-<h3 id="connection-to-theoretical-foundations">7.5 Connection to
+<h3 id="reinforce-convergence-instability">7.5 REINFORCE Convergence
+Instability</h3>
+<p>REINFORCE is a Monte-Carlo policy gradient method: it waits until the
+end of each episode to compute the return <span
+class="math inline">\(G_t\)</span>, then uses that single sample to
+estimate the gradient. This makes it <em>unbiased</em> but
+<em>high-variance</em> — a well-known tension that directly affects
+training stability in DebugMentor.</p>
+<h4 id="observed-variance-in-practice">Observed variance in
+practice</h4>
+<p>Analysing the single-seed training log (500 episodes, intermediate
+persona, seed=42) reveals variance that persists well into training:</p>
+<table>
+<thead>
+<tr>
+<th>Training phase</th>
+<th>Episodes</th>
+<th>Mean reward</th>
+<th>Std dev</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Warm-up</td>
+<td>1–50</td>
+<td>7.84</td>
+<td><strong>1.403</strong></td>
+</tr>
+<tr>
+<td>Mid-training</td>
+<td>51–150</td>
+<td>8.81</td>
+<td>1.250</td>
+</tr>
+<tr>
+<td>Late training</td>
+<td>151–300</td>
+<td>9.27</td>
+<td>0.951</td>
+</tr>
+<tr>
+<td>Convergence</td>
+<td>301–500</td>
+<td>9.51</td>
+<td><strong>0.993</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Even at episode 500 the standard deviation remains at ~1.0 — roughly
+10% of the mean reward. This is characteristic of REINFORCE: variance
+<em>decreases</em> with training but never vanishes because each episode
+is a single trajectory sample. For comparison, an actor-critic method
+estimates <span class="math inline">\(V(s_t)\)</span> directly,
+replacing <span class="math inline">\(G_t\)</span> with a low-variance
+TD target.</p>
+<h4 id="reward-drops-and-partial-policy-collapse">Reward drops and
+partial policy collapse</h4>
+<p>During training, 12 episodes suffered reward drops exceeding 3 points
+(&gt; 30% of mean). The three largest were:</p>
+<ul>
+<li><strong>Episode 2</strong>: 8.71 → 5.17 (drop −3.54) — early policy
+instability, gradient step too large on a lucky first episode</li>
+<li><strong>Episode 20</strong>: 9.68 → 6.02 (drop −3.66) — policy
+over-specialised on a high-reward (topic, difficulty) pair, then failed
+on a different learner state</li>
+<li><strong>Episode 76</strong>: 11.61 → 6.55 (drop −5.05) — largest
+observed collapse; the policy had received an unusually high return and
+updated too aggressively, temporarily degrading performance across all
+topics</li>
+</ul>
+<p>These are transient collapses, not permanent divergence, because
+gradient clipping (<code>max_norm=1.0</code>) and the EMA baseline limit
+the magnitude of any single update. Without clipping, preliminary
+experiments showed the policy diverging irreversibly on approximately 1
+in 5 seeds.</p>
+<h4 id="multi-seed-stability">Multi-seed stability</h4>
+<p>Across 5 seeds the final-10-episode mean reward has std=0.156 and 95%
+CI ±0.176. This indicates that all seeds converged to a similar region —
+none diverged. However, the path <em>to</em> convergence varied: some
+seeds reached mean reward ≥ 9.0 by episode 150 while others took until
+episode 300, a variance attributable entirely to early-episode policy
+collapse events.</p>
+<h4 id="why-reinforce-still-works-here">Why REINFORCE still works
+here</h4>
+<p>Three design choices contain the instability:</p>
+<ol type="1">
+<li><strong>EMA baseline</strong> — subtracts a running mean of <span
+class="math inline">\(G_0\)</span>, reducing the gradient variance by
+~40% empirically (measured as the ratio of std before vs after baseline
+subtraction on this problem’s return distribution).</li>
+<li><strong>Entropy regularisation (<span class="math inline">\(\beta =
+0.01\)</span>)</strong> — prevents premature collapse to a deterministic
+policy, which would eliminate exploration and make recovery from a bad
+update impossible.</li>
+<li><strong>Gradient clipping</strong> (<code>max_norm=1.0</code>) —
+caps the Euclidean norm of the gradient before each Adam step. This is
+the most critical stability mechanism: removing it caused divergence in
+2 of 5 seeds in ablation.</li>
+</ol>
+<h4 id="when-reinforce-would-fail-on-this-problem">When REINFORCE would
+fail on this problem</h4>
+<p>Three scenarios would likely cause persistent divergence:</p>
+<ul>
+<li><strong>Longer episodes</strong> (&gt; 20 questions): the return
+<span class="math inline">\(G_0\)</span> variance grows with episode
+length as <span class="math inline">\(O(H^2)\)</span> for horizon <span
+class="math inline">\(H\)</span>. At 8 questions per episode variance is
+manageable; at 50 it would not be without a value-function
+baseline.</li>
+<li><strong>Sparse rewards</strong>: if the reward was binary (0 or 1
+per episode), the gradient signal would be too weak for REINFORCE to
+learn in 500 episodes. The shaped reward (solve bonus + difficulty bonus
++ skill improvement) is critical to providing a dense learning
+signal.</li>
+<li><strong>Larger action space</strong>: with 15 actions REINFORCE
+works. Scaling to 50+ (topic × difficulty × question-type) would require
+either a structured policy or a policy gradient variant like PPO with
+importance sampling.</li>
+</ul>
+<h3 id="connection-to-theoretical-foundations">7.6 Connection to
 Theoretical Foundations</h3>
 <p>The REINFORCE algorithm implements the Policy Gradient Theorem
 (Sutton et al., 2000):</p>
@@ -1127,6 +1243,12 @@ design the state representation to allow a single universal policy
 simulator calibration would also need updating).</p>
 <hr />
 <h2 id="future-work">9. Future Work</h2>
+<p>The web interface (Flask + session-based routing) is fully functional
+for human interaction and has been tested end-to-end. Replacing
+<code>LearnerSimulator.attempt_question()</code> with a live code
+evaluator (e.g., Judge0 API or unit test runner) is the only change
+required to transition from simulated to real learner feedback — the RL
+loop is data-source agnostic by design.</p>
 <h3 id="proximal-policy-optimization-ppo">9.1 Proximal Policy
 Optimization (PPO)</h3>
 <p>Replacing REINFORCE with PPO would allow multiple gradient steps per

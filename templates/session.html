@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DebugMentor — Session</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .logo { font-size: 1.1rem; font-weight: 700; color: #a78bfa; flex-shrink: 0; }
+
+    .header-meta {
+      display: flex;
+      gap: 1.2rem;
+      flex: 1;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .meta-item strong { color: #e2e8f0; }
+
+    .persona-pill {
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .beginner    { background: #431407; color: #fb923c; }
+    .intermediate { background: #0c1a3a; color: #60a5fa; }
+    .advanced    { background: #052e16; color: #4ade80; }
+
+    /* ── Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1rem;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1rem;
+      align-items: start;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      padding: 1.1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .card:last-child { margin-bottom: 0; }
+
+    .card-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* ── Question header ── */
+    .question-meta {
+      display: flex;
+      gap: 0.45rem;
+      margin-bottom: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 0.18rem 0.55rem;
+      border-radius: 0.3rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .tag-topic  { background: #1e3a5f; color: #93c5fd; }
+    .tag-easy   { background: #052e16; color: #4ade80; }
+    .tag-medium { background: #422006; color: #fb923c; }
+    .tag-hard   { background: #3b0764; color: #c084fc; }
+
+    .q-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      margin-bottom: 0.5rem;
+    }
+
+    .q-desc {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+
+    /* ── Examples ── */
+    .examples-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .example-row {
+      background: #0f172a;
+      border-radius: 0.4rem;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.78rem;
+      font-family: "SF Mono", "Fira Code", monospace;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .example-label { color: #64748b; font-size: 0.67rem; margin-bottom: 0.2rem; font-family: inherit; }
+    .example-val   { color: #e2e8f0; }
+
+    /* ── Code editor ── */
+    .editor-wrap {
+      position: relative;
+    }
+
+    .code-editor {
+      width: 100%;
+      min-height: 200px;
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 0.75rem 1rem;
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      resize: vertical;
+      outline: none;
+      tab-size: 4;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+    }
+
+    .code-editor:focus { border-color: #667eea; }
+
+    .editor-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.4rem;
+      font-size: 0.72rem;
+      color: #475569;
+    }
+
+    /* ── Hints ── */
+    .hint-bubble {
+      background: #0f172a;
+      border-left: 3px solid #667eea;
+      border-radius: 0 0.4rem 0.4rem 0;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 0.45rem;
+      line-height: 1.55;
+    }
+
+    .hint-bubble.debug { border-left-color: #f59e0b; background: #1c1500; }
+
+    .hint-label {
+      font-size: 0.67rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #667eea;
+      margin-bottom: 0.25rem;
+    }
+
+    .hint-label.debug { color: #f59e0b; }
+
+    /* ── Debug banner ── */
+    .debug-banner {
+      display: none;
+      background: #1c1500;
+      border: 1px solid #92400e;
+      border-radius: 0.45rem;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.78rem;
+      color: #fbbf24;
+      margin-top: 0.6rem;
+    }
+
+    .debug-banner.visible { display: block; }
+
+    /* ── Test result ── */
+    .test-results {
+      display: none;
+      margin-top: 0.75rem;
+    }
+
+    .test-results.visible { display: block; }
+
+    .test-case {
+      background: #0f172a;
+      border-radius: 0.4rem;
+      padding: 0.6rem 0.85rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    .test-case-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+      font-weight: 600;
+    }
+
+    .test-io { font-family: "SF Mono", monospace; color: #94a3b8; font-size: 0.77rem; }
+    .test-io span { color: #e2e8f0; }
+
+    .test-btns { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+
+    .btn-pass { background: #052e16; color: #4ade80; border: none; padding: 0.3rem 0.75rem;
+                border-radius: 0.35rem; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
+    .btn-fail { background: #3b0000; color: #f87171; border: none; padding: 0.3rem 0.75rem;
+                border-radius: 0.35rem; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
+
+    /* ── Progress ── */
+    .progress-bar {
+      height: 3px;
+      background: #334155;
+      border-radius: 2px;
+      margin: 0.75rem 0 0.3rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label { font-size: 0.7rem; color: #475569; text-align: right; }
+
+    /* ── Reward flash ── */
+    .reward-flash {
+      display: none;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.45rem;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.82rem;
+      margin-top: 0.75rem;
+    }
+
+    .reward-flash.visible { display: block; animation: fadeUp 0.2s ease; }
+    .reward-val { font-size: 1.25rem; font-weight: 700; }
+    .reward-pos { color: #4ade80; }
+    .reward-neg { color: #f87171; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Action row ── */
+    .actions {
+      display: flex;
+      gap: 0.55rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.55rem 1rem;
+      border-radius: 0.45rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) { opacity: 0.85; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    .btn-hint   { background: #1e3a5f; color: #60a5fa; }
+    .btn-run    { background: #1a2e1a; color: #4ade80; }
+    .btn-solve  { background: #052e16; color: #4ade80; }
+    .btn-giveup { background: #3b0000; color: #f87171; }
+
+    /* ── Right panel ── */
+    .right-col { display: flex; flex-direction: column; }
+
+    /* ── Skill bars ── */
+    .skill-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .skill-name {
+      font-size: 0.76rem;
+      color: #94a3b8;
+      text-transform: capitalize;
+      width: 72px;
+      flex-shrink: 0;
+    }
+
+    .skill-track {
+      flex: 1;
+      height: 7px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .skill-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.6s ease;
+    }
+
+    .skill-val {
+      font-size: 0.73rem;
+      color: #e2e8f0;
+      width: 36px;
+      text-align: right;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* ── Stats ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      border-radius: 0.45rem;
+      padding: 0.6rem 0.7rem;
+    }
+
+    .stat-box-label { font-size: 0.66rem; color: #64748b; margin-bottom: 0.15rem; }
+    .stat-box-val   { font-size: 1.1rem;  font-weight: 700; color: #e2e8f0; }
+
+    /* ── Sparkline ── */
+    #sparkline { width: 100%; height: 55px; display: block; }
+
+    /* ── History ── */
+    .history-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+
+    .history-table th {
+      color: #64748b; font-weight: 500; text-align: left;
+      padding: 0.22rem 0.3rem; border-bottom: 1px solid #1e293b;
+    }
+
+    .history-table td {
+      padding: 0.28rem 0.3rem; border-bottom: 1px solid #1a2235; color: #94a3b8;
+    }
+
+    .solved-yes { color: #4ade80; font-weight: 600; }
+    .solved-no  { color: #f87171; font-weight: 600; }
+
+    /* ── Episode modal ── */
+    .ep-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+
+    .ep-overlay.visible { display: flex; }
+
+    .ep-modal {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 1rem; padding: 2rem;
+      max-width: 400px; width: 90%; text-align: center;
+    }
+
+    .ep-modal h2 { font-size: 1.35rem; margin-bottom: 0.45rem; }
+    .ep-reward   { font-size: 2.4rem; font-weight: 700; color: #a78bfa; margin: 0.7rem 0; }
+    .ep-modal p  { color: #94a3b8; font-size: 0.83rem; margin-bottom: 1.2rem; }
+
+    .btn-continue {
+      padding: 0.65rem 2rem;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff; border: none; border-radius: 0.45rem;
+      font-size: 0.92rem; font-weight: 600; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="logo">DebugMentor</span>
+    <div class="header-meta">
+      <span class="meta-item">Episode <strong id="hEpisode">0</strong></span>
+      <span class="meta-item">Q <strong id="hStep">0</strong>/<strong id="hMaxQ">8</strong></span>
+      <span class="meta-item">Ep. Reward <strong id="hReward">0.00</strong></span>
+      <span class="meta-item">Best <strong id="hBest">—</strong></span>
+    </div>
+    <span id="personaPill" class="persona-pill">—</span>
+    <span id="hintModePill" style="font-size:0.68rem;padding:0.18rem 0.6rem;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#64748b">hints: —</span>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── Left column ── -->
+    <div>
+
+      <!-- Question description -->
+      <div class="card">
+        <div class="question-meta">
+          <span class="tag tag-topic" id="qTopic">—</span>
+          <span class="tag" id="qDiff">—</span>
+        </div>
+        <div class="q-title" id="qTitle">Loading…</div>
+        <div class="q-desc"  id="qText">—</div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="progress-label" id="progressLabel">Question — of —</div>
+      </div>
+
+      <!-- Examples -->
+      <div class="card" id="examplesCard" style="display:none">
+        <div class="card-title">Examples</div>
+        <div class="examples-grid" id="examplesGrid"></div>
+      </div>
+
+      <!-- Code editor -->
+      <div class="card">
+        <div class="card-title">Your Solution &nbsp;<span style="color:#475569;font-size:0.65rem">Python</span></div>
+        <div class="editor-wrap">
+          <textarea class="code-editor" id="codeEditor"
+            placeholder="Write your solution here…"
+            spellcheck="false"
+            oninput="onCodeChange()"></textarea>
+        </div>
+        <div class="editor-footer">
+          <span id="charCount">0 chars</span>
+          <span id="editorHint" style="color:#f59e0b">Write at least a few lines before submitting</span>
+        </div>
+      </div>
+
+      <!-- Hints area -->
+      <div class="card" id="hintsCard" style="display:none">
+        <div class="card-title">Hints &amp; Coaching</div>
+        <div id="hintsArea"></div>
+        <div class="debug-banner" id="debugBanner">
+          🔍 Debug mode active — the AI coach is applying a targeted strategy.
+        </div>
+      </div>
+
+      <!-- Test-case self-check -->
+      <div class="card" id="testCard" style="display:none">
+        <div class="card-title">Self-Check — do your results match?</div>
+        <div id="testCasesArea"></div>
+        <p id="testInstruction" style="font-size:0.78rem;color:#64748b;margin-top:0.5rem">
+          Run your code mentally / in an IDE and tick each test case.
+        </p>
+      </div>
+
+      <!-- Reward flash -->
+      <div class="reward-flash" id="rewardFlash"></div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn btn-hint"   id="btnHint"   onclick="getHint()">💡 Hint</button>
+        <button class="btn btn-run"    id="btnRun"    onclick="runTests()" disabled>▶ Test Cases</button>
+        <button class="btn btn-solve"  id="btnSolve"  onclick="submitAnswer(true)"  disabled>✅ Submit — Solved</button>
+        <button class="btn btn-giveup" id="btnGiveup" onclick="submitAnswer(false)">❌ Give Up</button>
+      </div>
+
+    </div>
+
+    <!-- ── Right column ── -->
+    <div class="right-col">
+
+      <div class="card">
+        <div class="card-title">Skill Vector</div>
+        <div id="skillBars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Session Stats</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-box-label">Episode</div>
+            <div class="stat-box-val" id="sEpisode">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Ep. Reward</div>
+            <div class="stat-box-val" id="sReward">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Qs this ep.</div>
+            <div class="stat-box-val" id="sQuestions">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Done eps.</div>
+            <div class="stat-box-val" id="sCompEp">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="sparkCard" style="display:none">
+        <div class="card-title">Reward per Episode</div>
+        <svg id="sparkline" viewBox="0 0 280 55" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="card" id="histCard" style="display:none">
+        <div class="card-title">Recent Questions</div>
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Result</th>
+              <th>Hints</th>
+              <th>Δ</th>
+            </tr>
+          </thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Episode-end modal -->
+  <div class="ep-overlay" id="epOverlay">
+    <div class="ep-modal">
+      <h2>Episode Complete 🎯</h2>
+      <div class="ep-reward" id="modalReward">0.00</div>
+      <p>REINFORCE has updated the policy. The next episode will reflect what the agent learned from this session.</p>
+      <button class="btn-continue" onclick="dismissEpModal()">Continue →</button>
+    </div>
+  </div>
+
+  <script>
+    const SID = "{{ sid }}";
+    let _state = null;
+    let _locked = false;
+    let _testsPassed = 0;
+    let _testsTotal  = 0;
+    let _codeWritten = false;
+
+    // ── Boot ────────────────────────────────────────────────────────────────────
+    async function loadState() {
+      const res = await fetch(`/api/session/${SID}`);
+      _state = await res.json();
+      render(_state);
+    }
+
+    // ── Render ──────────────────────────────────────────────────────────────────
+    function render(s) {
+      document.getElementById('hEpisode').textContent = s.episode;
+      document.getElementById('hStep').textContent    = s.q_step;
+      document.getElementById('hMaxQ').textContent    = s.max_q;
+      document.getElementById('hReward').textContent  = s.episode_reward.toFixed(2);
+      const best = s.reward_history.length
+        ? Math.max(...s.reward_history).toFixed(2) : '—';
+      document.getElementById('hBest').textContent    = best;
+
+      const pill = document.getElementById('personaPill');
+      pill.textContent = capitalize(s.persona);
+      pill.className   = 'persona-pill ' + s.persona;
+
+      const hpill = document.getElementById('hintModePill');
+      if (s.dynamic_hints) {
+        hpill.textContent = '✦ AI hints: Claude';
+        hpill.style.color = '#a78bfa';
+        hpill.style.borderColor = '#6d28d9';
+      } else {
+        hpill.textContent = 'hints: template';
+        hpill.style.color = '#64748b';
+      }
+
+      const q = s.question;
+      if (q) {
+        document.getElementById('qTitle').textContent = q.title;
+        document.getElementById('qText').textContent  = q.text;
+        document.getElementById('qTopic').textContent = q.topic;
+
+        const diffEl = document.getElementById('qDiff');
+        diffEl.textContent = q.difficulty;
+        diffEl.className   = 'tag tag-' + q.difficulty;
+
+        const pct = (s.q_step / s.max_q * 100).toFixed(1);
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressLabel').textContent =
+          `Question ${s.q_step + 1} of ${s.max_q}`;
+
+        // Starter code (only populate if editor is empty)
+        const editor = document.getElementById('codeEditor');
+        if (!_codeWritten && q.starter_code) {
+          editor.value = q.starter_code;
+        }
+
+        // Examples
+        const grid = document.getElementById('examplesGrid');
+        if (q.examples && q.examples.length) {
+          grid.innerHTML = q.examples.map(e => `
+            <div class="example-row">
+              <div>
+                <div class="example-label">Input</div>
+                <div class="example-val">${escHtml(e.input)}</div>
+              </div>
+              <div>
+                <div class="example-label">Expected Output</div>
+                <div class="example-val">${escHtml(e.output)}</div>
+              </div>
+            </div>`).join('');
+          document.getElementById('examplesCard').style.display = '';
+        }
+
+        // Hints
+        const hintsArea = document.getElementById('hintsArea');
+        if (q.hint_texts && q.hint_texts.length) {
+          document.getElementById('hintsCard').style.display = '';
+          hintsArea.innerHTML = '';
+          q.hint_texts.forEach((h, i) => {
+            const isDbg = h.startsWith('[Debug');
+            const label = isDbg ? `Debug Coach (${h.match(/\[Debug — ([^\]]+)\]/)?.[1] || ''})` : `Hint ${i+1}`;
+            const text  = isDbg ? h.replace(/^\[Debug — [^\]]+\] /, '') : h;
+            hintsArea.innerHTML += `<div class="hint-bubble ${isDbg ? 'debug' : ''}">
+              <div class="hint-label ${isDbg ? 'debug' : ''}">${label}</div>
+              ${escHtml(text)}</div>`;
+          });
+        }
+
+        document.getElementById('debugBanner')
+          .classList.toggle('visible', q.in_debug);
+
+        onCodeChange();  // refresh button states
+      }
+
+      renderSkills(s.skill_vector, s.topics);
+
+      document.getElementById('sEpisode').textContent   = s.episode;
+      document.getElementById('sReward').textContent    = s.episode_reward.toFixed(2);
+      document.getElementById('sQuestions').textContent = s.q_step;
+      document.getElementById('sCompEp').textContent    = s.reward_history.length;
+
+      if (s.reward_history.length > 1) {
+        document.getElementById('sparkCard').style.display = '';
+        drawSparkline(s.reward_history);
+      }
+
+      if (s.question_history.length) {
+        document.getElementById('histCard').style.display = '';
+        renderHistory(s.question_history);
+      }
+    }
+
+    // ── Code editor ─────────────────────────────────────────────────────────────
+    function onCodeChange() {
+      const code = document.getElementById('codeEditor').value;
+      const len  = code.trim().length;
+      document.getElementById('charCount').textContent = `${len} chars`;
+
+      // Count non-boilerplate lines
+      const meaningful = code.split('\n').filter(l =>
+        l.trim() && !l.trim().startsWith('#') && l.trim() !== 'pass'
+      ).length;
+
+      _codeWritten = meaningful >= 2;
+
+      const hint = document.getElementById('editorHint');
+      if (_codeWritten) {
+        hint.textContent = '✓ Click "Test Cases" to self-check, then Submit';
+        hint.style.color = '#4ade80';
+      } else {
+        hint.textContent = 'Write at least a few lines before submitting';
+        hint.style.color = '#f59e0b';
+      }
+
+      document.getElementById('btnRun').disabled   = !_codeWritten;
+      document.getElementById('btnSolve').disabled = !_codeWritten;
+    }
+
+    // Tab key support in editor
+    document.getElementById('codeEditor').addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const el = e.target;
+        const s = el.selectionStart;
+        el.value = el.value.slice(0, s) + '    ' + el.value.slice(el.selectionEnd);
+        el.selectionStart = el.selectionEnd = s + 4;
+        onCodeChange();
+      }
+    });
+
+    // ── Run test cases (self-check) ──────────────────────────────────────────────
+    function runTests() {
+      if (!_state || !_state.question) return;
+      const examples = _state.question.examples || [];
+      if (!examples.length) return;
+
+      _testsPassed = 0;
+      _testsTotal  = examples.length;
+
+      const area = document.getElementById('testCasesArea');
+      area.innerHTML = examples.map((ex, i) => `
+        <div class="test-case" id="tc-${i}">
+          <div class="test-case-header">
+            <span style="color:#94a3b8">Test ${i+1}</span>
+            <span id="tc-status-${i}" style="font-size:0.75rem"></span>
+          </div>
+          <div class="test-io">Input: <span>${escHtml(ex.input)}</span></div>
+          <div class="test-io">Expected: <span>${escHtml(ex.output)}</span></div>
+          <div class="test-btns">
+            <button class="btn-pass" onclick="markTest(${i}, true)">✓ Passed</button>
+            <button class="btn-fail" onclick="markTest(${i}, false)">✗ Failed</button>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('testCard').style.display = '';
+      document.getElementById('testCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function markTest(idx, passed) {
+      const tc = document.getElementById(`tc-${idx}`);
+      const st = document.getElementById(`tc-status-${idx}`);
+      tc.style.borderLeft = `3px solid ${passed ? '#4ade80' : '#f87171'}`;
+      st.textContent = passed ? '✓ Pass' : '✗ Fail';
+      st.style.color = passed ? '#4ade80' : '#f87171';
+
+      // disable the buttons for this test
+      tc.querySelectorAll('button').forEach(b => b.disabled = true);
+    }
+
+    // ── Hint ────────────────────────────────────────────────────────────────────
+    async function getHint() {
+      if (_locked) return;
+      lock();
+      const code = document.getElementById('codeEditor').value;
+      const res  = await fetch(`/api/session/${SID}/hint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+
+      document.getElementById('hintsCard').style.display = '';
+      const hintsArea = document.getElementById('hintsArea');
+      const isDbg = data.in_debug && data.strategy;
+      const label = isDbg ? `Debug Coach (${data.strategy})` : `Hint ${data.hints_given}`;
+      const div   = document.createElement('div');
+      div.className = 'hint-bubble' + (isDbg ? ' debug' : '');
+      div.innerHTML = `<div class="hint-label ${isDbg ? 'debug' : ''}">${label}</div>${escHtml(data.hint)}`;
+      hintsArea.appendChild(div);
+
+      if (data.entered_debug)
+        document.getElementById('debugBanner').classList.add('visible');
+
+      if (data.in_debug)
+        document.getElementById('btnHint').textContent = '🔍 Debug Hint';
+
+      unlock();
+    }
+
+    // ── Submit answer ────────────────────────────────────────────────────────────
+    async function submitAnswer(solved) {
+      if (_locked) return;
+      if (solved && !_codeWritten) {
+        document.getElementById('codeEditor').focus();
+        return;
+      }
+      lock();
+
+      const res  = await fetch(`/api/session/${SID}/answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ solved }),
+      });
+      const data = await res.json();
+
+      const flash = document.getElementById('rewardFlash');
+      const sign  = data.step_reward >= 0 ? '+' : '';
+      flash.innerHTML = `
+        <span class="reward-val ${data.step_reward >= 0 ? 'reward-pos' : 'reward-neg'}">
+          ${sign}${data.step_reward.toFixed(2)}
+        </span>
+        <span style="color:#94a3b8;font-size:0.78rem;margin-left:0.5rem">
+          ${solved ? 'Solved ✓' : 'Not solved ✗'} — step reward
+        </span>`;
+      flash.classList.add('visible');
+
+      renderSkills(data.skill_vector, _state.topics);
+
+      if (data.episode_done) {
+        setTimeout(() => showEpModal(), 700);
+      } else {
+        setTimeout(async () => {
+          flash.classList.remove('visible');
+          // Reset per-question UI
+          document.getElementById('hintsCard').style.display = 'none';
+          document.getElementById('testCard').style.display = 'none';
+          document.getElementById('hintsArea').innerHTML = '';
+          document.getElementById('debugBanner').classList.remove('visible');
+          document.getElementById('btnHint').textContent = '💡 Hint';
+          _codeWritten = false;
+          await loadState();
+          unlock();
+        }, 1500);
+      }
+    }
+
+    // ── Episode modal ────────────────────────────────────────────────────────────
+    async function showEpModal() {
+      const res = await fetch(`/api/session/${SID}`);
+      const s   = await res.json();
+      _state    = s;
+      const last = s.reward_history.length
+        ? s.reward_history[s.reward_history.length - 1] : 0;
+      document.getElementById('modalReward').textContent = last.toFixed(2);
+      document.getElementById('epOverlay').classList.add('visible');
+    }
+
+    function dismissEpModal() {
+      document.getElementById('epOverlay').classList.remove('visible');
+      document.getElementById('rewardFlash').classList.remove('visible');
+      document.getElementById('hintsCard').style.display  = 'none';
+      document.getElementById('testCard').style.display   = 'none';
+      document.getElementById('hintsArea').innerHTML      = '';
+      document.getElementById('debugBanner').classList.remove('visible');
+      document.getElementById('btnHint').textContent      = '💡 Hint';
+      _codeWritten = false;
+      loadState();
+      unlock();
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────────
+    function renderSkills(vec, topics) {
+      document.getElementById('skillBars').innerHTML = topics.map((t, i) => {
+        const pct = (vec[i] * 100).toFixed(1);
+        return `<div class="skill-row">
+          <span class="skill-name">${t}</span>
+          <div class="skill-track"><div class="skill-fill" style="width:${pct}%"></div></div>
+          <span class="skill-val">${pct}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderHistory(history) {
+      document.getElementById('histBody').innerHTML = [...history].reverse().map(h => `
+        <tr>
+          <td style="max-width:110px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"
+              title="${escHtml(h.topic)}">${escHtml(h.topic)}</td>
+          <td class="${h.solved ? 'solved-yes' : 'solved-no'}">${h.solved ? '✓' : '✗'}</td>
+          <td>${h.hints}</td>
+          <td style="color:${h.reward >= 0 ? '#4ade80' : '#f87171'}">${h.reward >= 0 ? '+' : ''}${h.reward.toFixed(2)}</td>
+        </tr>`).join('');
+    }
+
+    function drawSparkline(history) {
+      const W = 280, H = 55, pad = 4;
+      const min = Math.min(...history), max = Math.max(...history);
+      const range = max - min || 1;
+      const pts = history.map((v, i) => {
+        const x = pad + (i / Math.max(history.length - 1, 1)) * (W - 2 * pad);
+        const y = H - pad - ((v - min) / range) * (H - 2 * pad);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      document.getElementById('sparkline').innerHTML =
+        `<polyline points="${pts}" fill="none" stroke="#667eea" stroke-width="2"
+           stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+
+    function lock() {
+      _locked = true;
+      ['btnHint','btnRun','btnSolve','btnGiveup'].forEach(id =>
+        document.getElementById(id).disabled = true);
+    }
+
+    function unlock() {
+      _locked = false;
+      document.getElementById('btnHint').disabled   = false;
+      document.getElementById('btnGiveup').disabled = false;
+      onCodeChange();  // restores btnRun + btnSolve based on code length
+    }
+
+    function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
+    function escHtml(s)    { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    loadState();
+  </script>
+</body>
+</html>

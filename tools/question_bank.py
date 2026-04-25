@@ -21,6 +21,8 @@ class Question:
     description: str
     hints: list[str]
     tags: list[str] = field(default_factory=list)
+    examples: list[dict] = field(default_factory=list)   # {"input": str, "output": str}
+    starter_code: str = ""
 
 
 # ── Question Database ──────────────────────────────────────────────────────────
@@ -261,6 +263,341 @@ _DB: list[Question] = [
          "dp[i][j] = (dp[i-1][j] and s1[i-1]==s3[i+j-1]) or (dp[i][j-1] and s2[j-1]==s3[i+j-1]).",
          "Base case: dp[0][0] = True."]),
 ]
+
+
+# ── Examples + starter code (keyed by qid) ────────────────────────────────────
+
+_EXTRAS: dict[str, dict] = {
+    # ── Arrays ──
+    "A-E-1": {
+        "examples": [
+            {"input": "nums = [2,7,11,15], target = 9", "output": "[0, 1]"},
+            {"input": "nums = [3,2,4], target = 6",     "output": "[1, 2]"},
+        ],
+        "starter_code": "def two_sum(nums: list[int], target: int) -> list[int]:\n    pass",
+    },
+    "A-E-2": {
+        "examples": [
+            {"input": "prices = [7,1,5,3,6,4]", "output": "5"},
+            {"input": "prices = [7,6,4,3,1]",   "output": "0"},
+        ],
+        "starter_code": "def max_profit(prices: list[int]) -> int:\n    pass",
+    },
+    "A-E-3": {
+        "examples": [
+            {"input": "nums = [1,2,3,1]", "output": "True"},
+            {"input": "nums = [1,2,3,4]", "output": "False"},
+        ],
+        "starter_code": "def contains_duplicate(nums: list[int]) -> bool:\n    pass",
+    },
+    "A-M-1": {
+        "examples": [
+            {"input": "nums = [1,2,3,4]",   "output": "[24,12,8,6]"},
+            {"input": "nums = [-1,1,0,-3,3]","output": "[0,0,9,0,0]"},
+        ],
+        "starter_code": "def product_except_self(nums: list[int]) -> list[int]:\n    pass",
+    },
+    "A-M-2": {
+        "examples": [
+            {"input": "nums = [-2,1,-3,4,-1,2,1,-5,4]", "output": "6"},
+            {"input": "nums = [1]",                      "output": "1"},
+        ],
+        "starter_code": "def max_subarray(nums: list[int]) -> int:\n    pass",
+    },
+    "A-M-3": {
+        "examples": [
+            {"input": "nums = [-1,0,1,2,-1,-4]", "output": "[[-1,-1,2],[-1,0,1]]"},
+            {"input": "nums = [0,0,0]",           "output": "[[0,0,0]]"},
+        ],
+        "starter_code": "def three_sum(nums: list[int]) -> list[list[int]]:\n    pass",
+    },
+    "A-H-1": {
+        "examples": [
+            {"input": "height = [0,1,0,2,1,0,1,3,2,1,2,1]", "output": "6"},
+            {"input": "height = [4,2,0,3,2,5]",              "output": "9"},
+        ],
+        "starter_code": "def trap(height: list[int]) -> int:\n    pass",
+    },
+    "A-H-2": {
+        "examples": [
+            {"input": "nums = [1,3,-1,-3,5,3,6,7], k = 3", "output": "[3,3,5,5,6,7]"},
+            {"input": "nums = [1], k = 1",                  "output": "[1]"},
+        ],
+        "starter_code": "from collections import deque\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    pass",
+    },
+    "A-H-3": {
+        "examples": [
+            {"input": "nums = [3,4,-1,1]", "output": "2"},
+            {"input": "nums = [1,2,0]",    "output": "3"},
+        ],
+        "starter_code": "def first_missing_positive(nums: list[int]) -> int:\n    pass",
+    },
+    # ── Trees ──
+    "T-E-1": {
+        "examples": [
+            {"input": "root = [3,9,20,null,null,15,7]", "output": "3"},
+            {"input": "root = [1,null,2]",               "output": "2"},
+        ],
+        "starter_code": "def max_depth(root) -> int:\n    pass",
+    },
+    "T-E-2": {
+        "examples": [
+            {"input": "root = [4,2,7,1,3,6,9]", "output": "[4,7,2,9,6,3,1]"},
+            {"input": "root = [2,1,3]",           "output": "[2,3,1]"},
+        ],
+        "starter_code": "def invert_tree(root):\n    pass",
+    },
+    "T-E-3": {
+        "examples": [
+            {"input": "root = [1,2,2,3,4,4,3]", "output": "True"},
+            {"input": "root = [1,2,2,null,3,null,3]", "output": "False"},
+        ],
+        "starter_code": "def is_symmetric(root) -> bool:\n    pass",
+    },
+    "T-M-1": {
+        "examples": [
+            {"input": "root = [3,9,20,null,null,15,7]", "output": "[[3],[9,20],[15,7]]"},
+            {"input": "root = [1]",                      "output": "[[1]]"},
+        ],
+        "starter_code": "from collections import deque\ndef level_order(root) -> list[list[int]]:\n    pass",
+    },
+    "T-M-2": {
+        "examples": [
+            {"input": "root = [2,1,3]",     "output": "True"},
+            {"input": "root = [5,1,4,null,null,3,6]", "output": "False"},
+        ],
+        "starter_code": "def is_valid_bst(root) -> bool:\n    pass",
+    },
+    "T-M-3": {
+        "examples": [
+            {"input": "root = [6,2,8,0,4,7,9], p=2, q=8", "output": "6"},
+            {"input": "root = [6,2,8,0,4,7,9], p=2, q=4", "output": "2"},
+        ],
+        "starter_code": "def lowest_common_ancestor(root, p, q):\n    pass",
+    },
+    "T-H-1": {
+        "examples": [
+            {"input": "root = [-10,9,20,null,null,15,7]", "output": "42"},
+            {"input": "root = [1,2,3]",                   "output": "6"},
+        ],
+        "starter_code": "def max_path_sum(root) -> int:\n    pass",
+    },
+    "T-H-2": {
+        "examples": [
+            {"input": "root = [1,2,3,null,null,4,5]",
+             "output": "serialize then deserialize → same tree"},
+        ],
+        "starter_code": "class Codec:\n    def serialize(self, root) -> str:\n        pass\n    def deserialize(self, data: str):\n        pass",
+    },
+    "T-H-3": {
+        "examples": [
+            {"input": "root = [0,0,null,0,0]", "output": "1"},
+            {"input": "root = [0,0,null,0,null,0,null,null,0]", "output": "2"},
+        ],
+        "starter_code": "def min_camera_cover(root) -> int:\n    pass",
+    },
+    # ── Graphs ──
+    "G-E-1": {
+        "examples": [
+            {"input": 'grid = [["1","1","0"],["0","1","0"],["0","0","1"]]', "output": "2"},
+            {"input": 'grid = [["1","1","1"],["0","1","0"],["1","1","1"]]', "output": "1"},
+        ],
+        "starter_code": "def num_islands(grid: list[list[str]]) -> int:\n    pass",
+    },
+    "G-E-2": {
+        "examples": [
+            {"input": "image = [[1,1,1],[1,1,0],[1,0,1]], sr=1, sc=1, color=2",
+             "output": "[[2,2,2],[2,2,0],[2,0,1]]"},
+        ],
+        "starter_code": "def flood_fill(image, sr: int, sc: int, color: int):\n    pass",
+    },
+    "G-E-3": {
+        "examples": [
+            {"input": "n=3, edges=[[0,1],[1,2],[2,0]], source=0, destination=2", "output": "True"},
+            {"input": "n=6, edges=[[0,1],[0,2],[3,5],[5,4],[4,3]], source=0, destination=5", "output": "False"},
+        ],
+        "starter_code": "def valid_path(n: int, edges: list[list[int]], source: int, destination: int) -> bool:\n    pass",
+    },
+    "G-M-1": {
+        "examples": [
+            {"input": "adjList = [[2,4],[1,3],[2,4],[1,3]]",
+             "output": "Deep clone — same structure, all new nodes"},
+        ],
+        "starter_code": "def clone_graph(node):\n    pass",
+    },
+    "G-M-2": {
+        "examples": [
+            {"input": "numCourses=2, prerequisites=[[1,0]]",     "output": "True"},
+            {"input": "numCourses=2, prerequisites=[[1,0],[0,1]]","output": "False"},
+        ],
+        "starter_code": "def can_finish(numCourses: int, prerequisites: list[list[int]]) -> bool:\n    pass",
+    },
+    "G-M-3": {
+        "examples": [
+            {"input": "grid = [[2,1,1],[1,1,0],[0,1,1]]", "output": "4"},
+            {"input": "grid = [[0,2]]",                    "output": "0"},
+        ],
+        "starter_code": "def oranges_rotting(grid: list[list[int]]) -> int:\n    pass",
+    },
+    "G-H-1": {
+        "examples": [
+            {"input": 'beginWord="hit", endWord="cog", wordList=["hot","dot","dog","lot","log","cog"]',
+             "output": "5"},
+            {"input": 'beginWord="hit", endWord="cog", wordList=["hot","dot","dog","lot","log"]',
+             "output": "0"},
+        ],
+        "starter_code": "def ladder_length(beginWord: str, endWord: str, wordList: list[str]) -> int:\n    pass",
+    },
+    "G-H-2": {
+        "examples": [
+            {"input": 'words = ["wrt","wrf","er","ett","rftt"]', "output": '"wertf"'},
+            {"input": 'words = ["z","x"]',                       "output": '"zx"'},
+        ],
+        "starter_code": "def alien_order(words: list[str]) -> str:\n    pass",
+    },
+    "G-H-3": {
+        "examples": [
+            {"input": "points = [[0,0],[2,2],[3,10],[5,2],[7,0]]", "output": "20"},
+            {"input": "points = [[3,12],[-2,5],[-4,1]]",           "output": "18"},
+        ],
+        "starter_code": "import heapq\ndef min_cost_connect_points(points: list[list[int]]) -> int:\n    pass",
+    },
+    # ── DP ──
+    "D-E-1": {
+        "examples": [
+            {"input": "n = 2", "output": "2"},
+            {"input": "n = 5", "output": "8"},
+        ],
+        "starter_code": "def climb_stairs(n: int) -> int:\n    pass",
+    },
+    "D-E-2": {
+        "examples": [
+            {"input": "nums = [1,2,3,1]",   "output": "4"},
+            {"input": "nums = [2,7,9,3,1]", "output": "12"},
+        ],
+        "starter_code": "def rob(nums: list[int]) -> int:\n    pass",
+    },
+    "D-E-3": {
+        "examples": [
+            {"input": "cost = [10,15,20]",      "output": "15"},
+            {"input": "cost = [1,100,1,1,1,100,1,1,100,1]", "output": "6"},
+        ],
+        "starter_code": "def min_cost_climbing_stairs(cost: list[int]) -> int:\n    pass",
+    },
+    "D-M-1": {
+        "examples": [
+            {"input": 'text1 = "abcde", text2 = "ace"', "output": "3"},
+            {"input": 'text1 = "abc",   text2 = "abc"', "output": "3"},
+        ],
+        "starter_code": "def longest_common_subsequence(text1: str, text2: str) -> int:\n    pass",
+    },
+    "D-M-2": {
+        "examples": [
+            {"input": "coins = [1,5,11], amount = 15", "output": "3"},
+            {"input": "coins = [2],      amount = 3",  "output": "-1"},
+        ],
+        "starter_code": "def coin_change(coins: list[int], amount: int) -> int:\n    pass",
+    },
+    "D-M-3": {
+        "examples": [
+            {"input": "values=[1,4,5,7], weights=[1,3,4,5], W=7", "output": "9"},
+            {"input": "values=[1,2,3],   weights=[2,3,4],   W=5", "output": "3"},
+        ],
+        "starter_code": "def knapsack(values: list[int], weights: list[int], W: int) -> int:\n    pass",
+    },
+    "D-H-1": {
+        "examples": [
+            {"input": 'word1 = "horse", word2 = "ros"',   "output": "3"},
+            {"input": 'word1 = "intention", word2 = "execution"', "output": "5"},
+        ],
+        "starter_code": "def min_distance(word1: str, word2: str) -> int:\n    pass",
+    },
+    "D-H-2": {
+        "examples": [
+            {"input": "nums = [3,1,5,8]", "output": "167"},
+            {"input": "nums = [1,5]",     "output": "10"},
+        ],
+        "starter_code": "def max_coins(nums: list[int]) -> int:\n    pass",
+    },
+    "D-H-3": {
+        "examples": [
+            {"input": "nums = [10,9,2,5,3,7,101,18]", "output": "4"},
+            {"input": "nums = [0,1,0,3,2,3]",          "output": "4"},
+        ],
+        "starter_code": "import bisect\ndef length_of_lis(nums: list[int]) -> int:\n    pass",
+    },
+    # ── Strings ──
+    "S-E-1": {
+        "examples": [
+            {"input": '"A man, a plan, a canal: Panama"', "output": "True"},
+            {"input": '"race a car"',                     "output": "False"},
+        ],
+        "starter_code": "def is_palindrome(s: str) -> bool:\n    pass",
+    },
+    "S-E-2": {
+        "examples": [
+            {"input": 's = "anagram", t = "nagaram"', "output": "True"},
+            {"input": 's = "rat",     t = "car"',     "output": "False"},
+        ],
+        "starter_code": "def is_anagram(s: str, t: str) -> bool:\n    pass",
+    },
+    "S-E-3": {
+        "examples": [
+            {"input": 's = ["h","e","l","l","o"]', "output": '["o","l","l","e","h"]'},
+            {"input": 's = ["H","a","n","n","a","h"]', "output": '["h","a","n","n","a","H"]'},
+        ],
+        "starter_code": "def reverse_string(s: list[str]) -> None:\n    # modify in-place\n    pass",
+    },
+    "S-M-1": {
+        "examples": [
+            {"input": 's = "abcabcbb"', "output": "3"},
+            {"input": 's = "bbbbb"',    "output": "1"},
+        ],
+        "starter_code": "def length_of_longest_substring(s: str) -> int:\n    pass",
+    },
+    "S-M-2": {
+        "examples": [
+            {"input": 'strs = ["eat","tea","tan","ate","nat","bat"]',
+             "output": '[["bat"],["nat","tan"],["ate","eat","tea"]]'},
+        ],
+        "starter_code": "from collections import defaultdict\ndef group_anagrams(strs: list[str]) -> list[list[str]]:\n    pass",
+    },
+    "S-M-3": {
+        "examples": [
+            {"input": 's = "babad"', "output": '"bab"  (or "aba")'},
+            {"input": 's = "cbbd"',  "output": '"bb"'},
+        ],
+        "starter_code": "def longest_palindrome(s: str) -> str:\n    pass",
+    },
+    "S-H-1": {
+        "examples": [
+            {"input": 's = "ADOBECODEBANC", t = "ABC"', "output": '"BANC"'},
+            {"input": 's = "a", t = "a"',                "output": '"a"'},
+        ],
+        "starter_code": "def min_window(s: str, t: str) -> str:\n    pass",
+    },
+    "S-H-2": {
+        "examples": [
+            {"input": 's = "aa", p = "a*"',   "output": "True"},
+            {"input": 's = "ab", p = ".*"',   "output": "True"},
+            {"input": 's = "aa", p = "a"',    "output": "False"},
+        ],
+        "starter_code": "def is_match(s: str, p: str) -> bool:\n    pass",
+    },
+    "S-H-3": {
+        "examples": [
+            {"input": 's1="aabcc", s2="dbbca", s3="aadbbcbcac"', "output": "True"},
+            {"input": 's1="aabcc", s2="dbbca", s3="aadbbbaccc"', "output": "False"},
+        ],
+        "starter_code": "def is_interleave(s1: str, s2: str, s3: str) -> bool:\n    pass",
+    },
+}
+
+# Enrich _DB in-place
+for _q in _DB:
+    if _q.qid in _EXTRAS:
+        _q.examples    = _EXTRAS[_q.qid].get("examples", [])
+        _q.starter_code = _EXTRAS[_q.qid].get("starter_code", "")
 
 
 class QuestionBank:
